@@ -1,0 +1,6 @@
+---
+- name: Database
+  hosts: all
+  roles:
+    - clickhouse_keeper
+    - clickhouse_server

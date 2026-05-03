@@ -1,0 +1,15 @@
+---
+- name: Config
+  tags:
+    - always
+  block:
+    - name: Create clickhouse-keeper config
+      ansible.builtin.set_fact:
+        config_clickhouse_keeper: >
+          {{ clickhouse_keeper_defaults | combine(clickhouse_keeper | default({}), recursive=True) }}
+        cacheable: true
+    - name: Create clickhouse-server config
+      ansible.builtin.set_fact:
+        config_clickhouse_server: >
+          {{ clickhouse_server_defaults | combine(clickhouse_server | default({}), recursive=True) }}
+        cacheable: true

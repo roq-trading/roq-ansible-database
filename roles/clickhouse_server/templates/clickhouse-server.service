@@ -1,0 +1,32 @@
+[Unit]
+Description=clickhouse-server
+Wants=network.target                                                                                             
+After=network-online.target
+
+[Service]
+TimeoutStartSec=0
+Restart=always
+ExecStop=-/usr/bin/podman stop %n
+ExecStartPre=-/usr/bin/podman stop %n
+ExecStartPre=-/usr/bin/podman rm %n
+ExecStart=/usr/bin/podman run --rm --name %n \
+  --user 0:0 \
+  --userns=keep-id:uid={{ ansible_facts["getent_passwd"][config_clickhouse_server.user].1 }},gid={{ ansible_facts["getent_passwd"][config_clickhouse_server.user].2 }} \
+  --env PUID={{ ansible_facts["getent_passwd"][config_clickhouse_server.user].1 }} \
+  --env PGID={{ ansible_facts["getent_passwd"][config_clickhouse_server.user].2 }} \
+  --env TZ=Etc/UTC \
+  --env CLICKHOUSE_UID={{ ansible_facts["getent_passwd"][config_clickhouse_server.user].1 }} \
+  --env CLICKHOUSE_GID={{ ansible_facts["getent_passwd"][config_clickhouse_server.user].2 }} \
+  --env CLICKHOUSE_USER=roq \
+  --env CLICKHOUSE_PASSWORD=roq \
+  --network {{ config_container.network }} \
+  --publish {{ config_clickhouse_server.port }}:{{ config_clickhouse_server.port }} \
+  --publish {{ config_clickhouse_server.http_port }}:{{ config_clickhouse_server.http_port }} \
+  --publish {{ config_clickhouse_server.metrics_port }}:{{ config_clickhouse_server.metrics_port }} \
+  --volume /var/lib/clickhouse:/var/lib/clickhouse \
+  --volume /usr/local/etc/clickhouse-server/config.d:/etc/clickhouse-server/config.d \
+  --volume /usr/local/etc/clickhouse-server/users.d:/etc/clickhouse-server/users.d \
+  {{ config_clickhouse_server.container.registry }}/{{ config_clickhouse_server.container.name }}:{{ config_clickhouse_server.container.tag }}
+
+[Install]
+WantedBy=multi-user.target

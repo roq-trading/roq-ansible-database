@@ -1,0 +1,20 @@
+---
+clickhouse_keeper_defaults:
+  user: clickhouse
+  group: clickhouse
+  port: 2181
+  raft_port: 9444
+  container:
+    name: clickhouse/clickhouse-keeper
+    tag: latest
+    registry: docker.io
+clickhouse_server_defaults:
+  user: clickhouse
+  group: clickhouse
+  port: 9000
+  http_port: 8123
+  metrics_port: 8001
+  container:
+    name: clickhouse/clickhouse-server
+    tag: latest
+    registry: docker.io

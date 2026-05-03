@@ -1,0 +1,13 @@
+---
+- name: Restart clickhouse-keeper
+  become: true
+  ansible.builtin.service:
+    name: clickhouse-keeper.service
+    state: restarted
+- name: Enable clickhouse-keeper
+  become: true
+  ansible.builtin.service:
+    name: clickhouse-keeper.service
+    state: restarted
+    enabled: true
+    daemon_reload: true

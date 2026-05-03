@@ -1,0 +1,27 @@
+[Unit]
+Description=clickhouse-keeper
+Wants=network.target                                                                                             
+After=network-online.target
+
+[Service]
+TimeoutStartSec=0
+Restart=always
+ExecStop=-/usr/bin/podman stop %n
+ExecStartPre=-/usr/bin/podman stop %n
+ExecStartPre=-/usr/bin/podman rm %n
+ExecStart=/usr/bin/podman run --rm --name %n \
+  --user 0:0 \
+  --userns=keep-id:uid={{ ansible_facts["getent_passwd"][config_clickhouse_server.user].1 }},gid={{ ansible_facts["getent_passwd"][config_clickhouse_server.user].2 }} \
+  --env PUID={{ ansible_facts["getent_passwd"][config_clickhouse_server.user].1 }} \
+  --env PGID={{ ansible_facts["getent_passwd"][config_clickhouse_server.user].2 }} \
+  --env TZ=Etc/UTC \
+  --env CLICKHOUSE_UID={{ ansible_facts["getent_passwd"][config_clickhouse_server.user].1 }} \
+  --env CLICKHOUSE_GID={{ ansible_facts["getent_passwd"][config_clickhouse_server.user].2 }} \
+  --network {{ config_container.network }} \
+  --publish {{ config_clickhouse_keeper.port }}:{{ config_clickhouse_keeper.port }} \
+  --volume /var/lib/clickhouse-keeper:/var/lib/clickhouse \
+  --volume /usr/local/etc/clickhouse-keeper/keeper_config.d:/etc/clickhouse-keeper/keeper_config.d \
+  {{ config_clickhouse_keeper.container.registry }}/{{ config_clickhouse_keeper.container.name }}:{{ config_clickhouse_keeper.container.tag }}
+
+[Install]
+WantedBy=multi-user.target

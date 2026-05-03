@@ -1,0 +1,57 @@
+---
+- name: Clickhouse server
+  tags:
+    - clickhouse-server
+  block:
+    - name: Create user
+      become: true
+      ansible.builtin.user:
+        name: '{{ config_clickhouse_server.user }}'
+    - name: Get uid/gid
+      ansible.builtin.getent:
+        database: passwd
+    - name: Create directories
+      become: true
+      ansible.builtin.file:
+        path: '{{ item }}'
+        state: directory
+        owner: '{{ config_clickhouse_server.user }}'
+        group: '{{ config_clickhouse_server.group }}'
+        mode: '0755'
+      with_items:
+        - /var/lib/clickhouse
+        - /usr/local/etc/clickhouse-server
+        - /usr/local/etc/clickhouse-server/config.d
+        - /usr/local/etc/clickhouse-server/users.d
+      notify:
+        - Restart clickhouse-server
+    - name: Create config
+      become: true
+      ansible.builtin.template:
+        src: templates/{{ item }}
+        dest: /usr/local/etc/clickhouse-server/config.d/{{ item }}
+        owner: '{{ config_clickhouse_server.user }}'
+        group: '{{ config_clickhouse_server.group }}'
+        mode: '0644'
+      with_items:
+        - config.xml
+        - users.xml
+      notify:
+        - Restart clickhouse-server
+    - name: Pull image
+      containers.podman.podman_image:
+        name: '{{ config_clickhouse_server.container.registry }}/{{ config_clickhouse_server.container.name }}'
+        tag: '{{ config_clickhouse_server.container.tag }}'
+        force: true
+      notify:
+        - Restart clickhouse-server
+    - name: Create systemd service
+      become: true
+      ansible.builtin.template:
+        src: templates/clickhouse-server.service
+        dest: /etc/systemd/system/clickhouse-server.service
+        owner: root
+        group: root
+        mode: '0644'
+      notify:
+        - Enable clickhouse-server
